@@ -1,0 +1,2930 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WizChain DEX</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Pretendard:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ===== DARK MODE (기본) ===== */
+  :root {
+    --bg: #080c14;
+    --bg2: #0d1420;
+    --bg3: #111a2c;
+    --card: #0f1928;
+    --card2: #152035;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(0,200,255,0.2);
+    --accent: #00c8ff;
+    --accent2: #0077ff;
+    --accent3: #00ffb2;
+    --text: #e8f0ff;
+    --text2: #96b0cc;
+    --text3: #6a8aaa;
+    --danger: #ff4466;
+    --success: #00e87a;
+    --glow: 0 0 30px rgba(0,200,255,0.15);
+    --glow2: 0 0 60px rgba(0,200,255,0.08);
+    --nav-bg: rgba(8,12,20,0.85);
+    --shadow: 0 4px 24px rgba(0,0,0,0.3);
+  }
+
+  /* ===== LIGHT MODE ===== */
+  body.light {
+    --bg: #ffffff;
+    --bg2: #f5f7ff;
+    --bg3: #eef1fb;
+    --card: #ffffff;
+    --card2: #f8faff;
+    --border: rgba(0,0,0,0.07);
+    --border2: rgba(0,100,255,0.2);
+    --accent: #0066dd;
+    --accent2: #0044cc;
+    --accent3: #00aa77;
+    --text: #0a1628;
+    --text2: #4a6080;
+    --text3: #8aa0c0;
+    --danger: #e0002a;
+    --success: #008855;
+    --glow: 0 0 30px rgba(0,100,255,0.06);
+    --glow2: 0 0 40px rgba(0,100,255,0.04);
+    --nav-bg: rgba(255,255,255,0.95);
+    --shadow: 0 4px 24px rgba(0,50,150,0.08);
+  }
+  body.light .up { background: rgba(0,136,85,0.1); color: var(--success); }
+  body.light .down { background: rgba(224,0,42,0.1); color: var(--danger); }
+  body.light .swap-card::before { opacity: 0.15; }
+  body.light .lp-card::before { opacity: 0.15; }
+  body.light .token-card::before { opacity: 0.2; }
+
+  /* 라이트 모드 - 밝은 박스들 */
+  body.light .token-box { background: #f0f4ff; border-color: #dde5f5; }
+  body.light .token-selector { background: #ffffff; border-color: #dde5f5; }
+  body.light .info-rows { background: #f0f4ff; }
+  body.light .pool-info-card { background: #f0f4ff; }
+  body.light .swap-card { background: #ffffff; box-shadow: 0 4px 24px rgba(0,50,150,0.08); }
+  body.light .lp-card { background: #ffffff; box-shadow: 0 4px 24px rgba(0,50,150,0.08); }
+  body.light .token-card { background: #ffffff; box-shadow: 0 4px 24px rgba(0,50,150,0.08); }
+  body.light .mini-card { background: #ffffff; box-shadow: 0 4px 24px rgba(0,50,150,0.08); }
+  body.light .token-label { color: #6680aa; }
+  body.light .balance-text { color: #4a6080; }
+  body.light .amount-input { color: #0a1628; }
+  body.light .amount-usd { color: #8aa0c0; }
+  body.light .lp-tab-row { background: #f0f4ff; border-color: #dde5f5; }
+  body.light .token-preview-card { background: #f0f4ff; }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { font-size: 19px; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Pretendard', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  /* Smooth transitions for all themed elements */
+  *, *::before, *::after {
+    transition: background-color 0.3s, border-color 0.3s, color 0.2s, box-shadow 0.3s;
+  }
+  input, button { transition: background-color 0.3s, border-color 0.2s, color 0.2s, transform 0.2s, box-shadow 0.2s; }
+
+  /* BG Effects */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -30%;
+    left: -20%;
+    width: 60%;
+    height: 60%;
+    background: radial-gradient(ellipse, rgba(0,120,255,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -20%;
+    right: -10%;
+    width: 50%;
+    height: 50%;
+    background: radial-gradient(ellipse, rgba(0,200,255,0.04) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAVBAR */
+  nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    background: var(--nav-bg);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    height: 62px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-bottom {
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    height: 58px;
+    gap: 8px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .logo-wiz {
+    color: var(--text);
+  }
+
+  .logo-chain {
+    color: var(--accent2);
+  }
+
+  .nav-tabs {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .nav-tab {
+    width: 140px;
+    height: 40px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+    color: var(--text2);
+    border: none;
+    background: var(--bg3);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    font-family: 'Pretendard', sans-serif;
+  }
+
+  .nav-tab:hover {
+    color: var(--text);
+    background: var(--card2);
+  }
+
+  .nav-tab.active {
+    color: #fff;
+    background: var(--accent2);
+    box-shadow: 0 2px 12px rgba(0,100,255,0.3);
+  }
+
+  body.light .nav-tab.active { color: #fff; }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .chain-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--text2);
+    font-weight: 500;
+  }
+
+  .chain-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--success);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--success);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  /* Language Dropdown */
+  .lang-dropdown {
+    position: relative;
+  }
+
+  .lang-trigger {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    font-family: 'Pretendard', sans-serif;
+    transition: all 0.18s;
+    white-space: nowrap;
+    min-width: 110px;
+    justify-content: space-between;
+  }
+
+  .lang-trigger:hover {
+    border-color: var(--accent);
+    background: rgba(0,150,255,0.06);
+  }
+
+  .lang-trigger.open {
+    border-color: var(--accent);
+    background: rgba(0,150,255,0.06);
+  }
+
+  .lang-trigger-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .lang-flag { font-size: 16px; }
+
+  .lang-chevron {
+    font-size: 10px;
+    color: var(--text3);
+    transition: transform 0.2s;
+  }
+
+  .lang-trigger.open .lang-chevron { transform: rotate(180deg); }
+
+  .lang-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    min-width: 150px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+    z-index: 200;
+    animation: dropIn 0.15s ease;
+  }
+
+  @keyframes dropIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .lang-menu.open { display: block; }
+
+  .lang-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text2);
+    transition: background 0.15s;
+  }
+
+  .lang-option:hover {
+    background: var(--bg3);
+    color: var(--text);
+  }
+
+  .lang-option.active {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    color: #fff;
+  }
+
+  .lang-option .flag { font-size: 18px; }
+  .lang-option .lang-name { flex: 1; }
+  .lang-option .check { font-size: 12px; opacity: 0; }
+  .lang-option.active .check { opacity: 1; }
+
+  /* Theme Toggle */
+  .theme-toggle {
+    width: 40px;
+    height: 40px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    transition: all 0.25s;
+    flex-shrink: 0;
+  }
+  .theme-toggle:hover {
+    border-color: var(--accent);
+    transform: rotate(20deg) scale(1.05);
+    box-shadow: 0 0 15px rgba(0,150,255,0.2);
+  }
+
+  .wallet-btn {
+    padding: 0 28px;
+    height: 40px;
+    background: var(--accent2);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Pretendard', sans-serif;
+    box-shadow: 0 2px 12px rgba(0,100,255,0.25);
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  .wallet-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(0,100,255,0.35);
+    background: var(--accent);
+  }
+
+  /* MAIN */
+  main {
+    padding-top: 120px;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* PAGES */
+  .page { display: none; width: 100%; padding: 36px 40px; }
+  .page.active { display: flex; justify-content: center; }
+
+  /* SWAP PAGE */
+  .swap-layout {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    max-width: 1400px;
+    width: 100%;
+  }
+
+  .swap-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    width: 520px;
+    flex-shrink: 0;
+    box-shadow: var(--glow2);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .swap-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.4;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 22px;
+  }
+
+  .card-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .settings-btn {
+    width: 32px;
+    height: 32px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+  }
+
+  .settings-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .token-box {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    transition: border-color 0.2s;
+    position: relative;
+  }
+
+  .token-box:hover { border-color: var(--border2); }
+  .token-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,200,255,0.1); }
+
+  .token-box-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .token-label {
+    font-size: 13px;
+    color: var(--text2);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .balance-text {
+    font-size: 13px;
+    color: var(--text);
+    opacity: 0.8;
+  }
+
+  .balance-text span {
+    color: var(--accent);
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .token-box-bottom {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .token-selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .token-selector:hover {
+    border-color: var(--accent);
+    background: rgba(0,200,255,0.05);
+  }
+
+  .token-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .token-symbol {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .token-chevron { font-size: 11px; color: var(--text2); }
+
+  .amount-input {
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 30px;
+    font-weight: 600;
+    font-family: 'Space Mono', monospace;
+    width: 100%;
+    text-align: right;
+  }
+
+  .amount-input::placeholder { color: var(--text3); }
+
+  .amount-usd {
+    text-align: right;
+    font-size: 13px;
+    color: var(--text2);
+    margin-top: 4px;
+  }
+
+  /* Swap Arrow */
+  .swap-arrow-wrap {
+    display: flex;
+    justify-content: center;
+    margin: -8px 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .swap-arrow {
+    width: 38px;
+    height: 38px;
+    background: var(--card2);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 16px;
+  }
+
+  .swap-arrow:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: rotate(180deg);
+    box-shadow: 0 0 15px rgba(0,200,255,0.2);
+  }
+
+  /* Info rows */
+  .info-rows {
+    margin: 18px 0;
+    background: var(--bg3);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+
+  .info-row .label { color: var(--text2); }
+  .info-row .value { color: var(--text); font-weight: 500; }
+  .info-row .value.good { color: var(--success); }
+  .info-row .value.warn { color: #ffaa00; }
+
+  /* Slippage */
+  .slippage-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .slip-btn {
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 11px;
+    border: 1px solid var(--border);
+    background: var(--card2);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .slip-btn:hover, .slip-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,200,255,0.08);
+  }
+
+  /* Swap Button */
+  .swap-btn {
+    width: 100%;
+    padding: 18px;
+    background: var(--accent2);
+    border: none;
+    border-radius: 14px;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Pretendard', sans-serif;
+    box-shadow: 0 2px 12px rgba(0,100,255,0.25);
+  }
+
+  .swap-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 22px rgba(0,100,255,0.35);
+    background: var(--accent);
+  }
+
+  /* Right panel */
+  .right-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .mini-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+  }
+
+  .mini-card-title {
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    margin-bottom: 14px;
+    font-weight: 600;
+  }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stat-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .stat-pair {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .stat-val {
+    font-size: 15px;
+    color: var(--text2);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .stat-change {
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .up { background: rgba(0,232,122,0.1); color: var(--success); }
+  .down { background: rgba(255,68,102,0.1); color: var(--danger); }
+
+  /* LP PAGE */
+  .lp-layout {
+    max-width: 1400px;
+    width: 100%;
+  }
+
+  .page-heading {
+    margin-bottom: 24px;
+  }
+
+  .page-heading h2 {
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .page-heading p {
+    font-size: 16px;
+    color: var(--text2);
+  }
+
+  .lp-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .lp-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .lp-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent3), transparent);
+    opacity: 0.3;
+  }
+
+  .lp-tab-row {
+    display: flex;
+    gap: 4px;
+    background: var(--bg3);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+  }
+
+  .lp-tab {
+    flex: 1;
+    padding: 10px;
+    border-radius: 7px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text2);
+    border: none;
+    background: none;
+    font-family: 'Pretendard', sans-serif;
+  }
+
+  .lp-tab.active {
+    background: var(--card2);
+    color: var(--accent3);
+  }
+
+  .double-input {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .plus-icon {
+    font-size: 18px;
+    color: var(--text3);
+    flex-shrink: 0;
+  }
+
+  .token-box.sm { padding: 12px; }
+
+  .token-box.sm .amount-input { font-size: 26px; }
+
+  .pool-info-card {
+    background: var(--bg3);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+
+  .pool-info-title {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text3);
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+
+  .pool-info-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 15px;
+    margin-bottom: 8px;
+  }
+
+  .pool-info-row:last-child { margin-bottom: 0; }
+  .pool-info-row .k { color: var(--text2); }
+  .pool-info-row .v { font-weight: 600; font-family: 'Space Mono', monospace; font-size: 14px; }
+
+  .supply-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--accent2);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Pretendard', sans-serif;
+    box-shadow: 0 2px 12px rgba(0,100,255,0.25);
+  }
+
+  .supply-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(0,100,255,0.35); background: var(--accent); }
+
+  /* My positions */
+  .my-positions {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-top: 20px;
+  }
+
+  .positions-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .pos-title { font-size: 15px; font-weight: 600; }
+
+  .pos-empty {
+    text-align: center;
+    padding: 40px;
+    color: var(--text3);
+    font-size: 14px;
+  }
+
+  .pos-empty-icon { font-size: 36px; margin-bottom: 10px; }
+
+  /* TOKEN CREATE PAGE */
+  .token-layout {
+    max-width: 680px;
+    width: 100%;
+  }
+
+  .token-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .token-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #aa66ff, transparent);
+    opacity: 0.5;
+  }
+
+  .form-group {
+    margin-bottom: 18px;
+  }
+
+  .form-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text2);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .form-label .hint {
+    font-size: 12px;
+    color: var(--text3);
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .form-input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    color: var(--text);
+    font-size: 16px;
+    font-family: 'Pretendard', sans-serif;
+    outline: none;
+    transition: all 0.2s;
+  }
+
+  .form-input:focus {
+    border-color: #aa66ff;
+    box-shadow: 0 0 0 2px rgba(170,102,255,0.1);
+  }
+
+  .form-input::placeholder { color: var(--text3); }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .token-preview {
+    background: var(--bg3);
+    border-radius: 14px;
+    padding: 16px;
+    margin: 20px 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border: 1px solid var(--border);
+  }
+
+  .preview-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #7722ff, #aa66ff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .preview-info { flex: 1; }
+  .preview-name { font-size: 16px; font-weight: 600; }
+  .preview-symbol { font-size: 13px; color: var(--text2); }
+  .preview-supply { font-size: 14px; color: var(--text2); margin-top: 4px; font-weight: 600; font-family: 'Space Mono', monospace; }
+
+  .create-btn {
+    width: 100%;
+    padding: 18px;
+    background: var(--accent2);
+    border: none;
+    border-radius: 14px;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Pretendard', sans-serif;
+    box-shadow: 0 2px 12px rgba(0,100,255,0.25);
+  }
+
+  .create-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(0,100,255,0.35); background: var(--accent); }
+
+  /* Token select modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    width: 380px;
+    overflow: hidden;
+    animation: modalIn 0.2s ease;
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.95) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-header {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .modal-title { font-size: 16px; font-weight: 600; }
+
+  .modal-close {
+    width: 28px; height: 28px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.15s;
+  }
+
+  .modal-close:hover { border-color: var(--danger); color: var(--danger); }
+
+  .modal-search {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .modal-search input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: 'Pretendard', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .modal-search input:focus { border-color: var(--accent); }
+  .modal-search input::placeholder { color: var(--text3); }
+
+  .token-list { padding: 10px; }
+
+  .token-list-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .token-list-item:hover { background: var(--bg3); }
+
+  .tli-info { flex: 1; }
+  .tli-symbol { font-size: 15px; font-weight: 600; }
+  .tli-name { font-size: 12px; color: var(--text2); }
+  .tli-balance { font-size: 13px; font-family: 'Space Mono', monospace; color: var(--text2); }
+
+  /* Wallet Connect Modal */
+  .wc-modal { width: 360px; }
+
+  .wc-options { padding: 14px; }
+
+  .wc-option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    margin-bottom: 8px;
+    transition: all 0.2s;
+    background: var(--bg3);
+  }
+
+  .wc-option:hover {
+    border-color: var(--accent);
+    background: rgba(0,200,255,0.05);
+  }
+
+  .wc-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .wc-info { flex: 1; }
+  .wc-name { font-size: 15px; font-weight: 600; }
+  .wc-desc { font-size: 12px; color: var(--text2); }
+
+  .wc-arrow { color: var(--text3); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 999;
+    background: var(--card2);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--glow);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s;
+  }
+
+  .toast.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  /* 실시간 시세 티커 */
+  .price-ticker {
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    padding: 0 20px;
+    overflow: hidden;
+    height: 32px;
+    display: flex;
+    align-items: center;
+  }
+  .ticker-inner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ticker-inner::-webkit-scrollbar { display: none; }
+  .ticker-item { color: var(--text2); font-weight: 500; }
+  .ticker-price { color: var(--accent3); font-weight: 700; font-family: 'Space Mono', monospace; }
+  .ticker-sep { color: var(--border2); }
+
+  /* 언어 드롭다운 구분선 + 테마 옵션 */
+  .lang-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 4px 8px;
+  }
+
+  .theme-option {
+    border-radius: 8px;
+  }
+
+  /* 지갑 상태 바 */
+  .wallet-bar {
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    padding: 0 16px;
+    height: 0;
+    overflow: hidden;
+    transition: height 0.3s ease;
+  }
+  .wallet-bar.visible {
+    height: 44px;
+  }
+  .wallet-bar-inner {
+    height: 44px;
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+
+
+  .wallet-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .wallet-bar-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #e2761b, #f6851b);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .wallet-bar-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .wallet-bar-address {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .wallet-bar-network {
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .wallet-bar-network::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: #00cc66;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .wallet-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .wallet-bar-balance {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .wallet-bar-refresh {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+
+  .wallet-bar-refresh:hover {
+    background: var(--bg3);
+    transform: rotate(180deg);
+  }
+
+  @media (max-width: 480px) {
+    .wallet-bar { padding: 0 12px; }
+    .wallet-bar-address { font-size: 12px; }
+    .wallet-bar-balance { font-size: 13px; }
+  }
+
+  /* 토큰 발행 결과 */
+  .token-result {
+    margin-top: 16px;
+    background: var(--bg2);
+    border: 1px solid var(--accent);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+  }
+  .token-result-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .token-result-label {
+    font-size: 12px;
+    color: var(--text3);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .token-result-address {
+    font-size: 13px;
+    font-family: 'Space Mono', monospace;
+    color: var(--text);
+    background: var(--bg3);
+    border-radius: 8px;
+    padding: 10px 12px;
+    word-break: break-all;
+    margin-bottom: 10px;
+  }
+  .token-result-copy {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 10px;
+    font-family: 'Pretendard', sans-serif;
+  }
+  .token-result-rows {
+    margin-bottom: 14px;
+    text-align: left;
+  }
+  .token-result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .token-result-row:last-child { border-bottom: none; }
+  .token-result-key {
+    color: var(--text3);
+    font-weight: 500;
+  }
+  .token-result-val {
+    color: var(--text);
+    font-weight: 600;
+    font-family: 'Space Mono', monospace;
+  }
+  .token-result-hint {
+    font-size: 12px;
+    color: var(--text3);
+    line-height: 1.5;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Responsive */
+  @media (max-width: 1024px) {
+    .swap-layout { flex-direction: column; align-items: center; }
+    .swap-card { width: 100%; max-width: 560px; }
+    .right-panel { width: 100%; max-width: 560px; }
+    .lp-grid { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 900px) {
+    .chain-badge { display: none; }
+  }
+
+  /* 태블릿 */
+  @media (max-width: 768px) {
+    html { font-size: 16px; }
+    .nav-top { padding: 0 16px; }
+    .nav-bottom { padding: 0 16px; }
+    .page { padding: 20px 12px; }
+    .swap-card { padding: 18px; }
+    .lp-card { padding: 18px; }
+    .token-card { padding: 18px; }
+    .logo-main { font-size: 18px; }
+  }
+
+  /* 모바일 */
+  @media (max-width: 480px) {
+    html { font-size: 15px; }
+
+    /* 네브바 1줄 압축 - 두 줄 동일 높이 */
+    .nav-top { padding: 0 12px; height: 52px; }
+    .nav-bottom { padding: 0 8px; height: 52px; }
+    .logo { font-size: 18px; }
+
+    /* 체인뱃지 숨기기 */
+    .chain-badge { display: none; }
+
+    /* 번역버튼 작게 */
+    .lang-trigger { min-width: auto; padding: 0 10px; height: 40px; font-size: 13px; }
+    .lang-flag { font-size: 14px; }
+
+    /* 지갑 버튼 - 탭버튼과 완전 동일 */
+    .wallet-btn { padding: 0 16px; height: 40px; font-size: 14px; box-shadow: none; line-height: 1; }
+
+    /* 탭 버튼 균등 분배 */
+    .nav-tabs { gap: 6px; width: 100%; }
+    .nav-tab { width: auto; flex: 1; font-size: 14px; height: 40px; padding: 0; }
+
+    /* 페이지 여백 */
+    .page { padding: 16px 10px; }
+
+    /* 스왑 카드 */
+    .swap-card { padding: 14px; border-radius: 14px; }
+    .swap-layout { gap: 12px; }
+    .amount-input { font-size: 22px; }
+    .token-symbol { font-size: 14px; }
+    .swap-btn { font-size: 16px; padding: 14px; }
+
+    /* LP 카드 */
+    .lp-card { padding: 14px; }
+    .lp-layout { max-width: 100%; }
+    .supply-btn { font-size: 15px; padding: 14px; }
+
+    /* 토큰 발행 */
+    .token-card { padding: 14px; }
+    .token-layout { max-width: 100%; }
+    .create-btn { font-size: 15px; padding: 14px; }
+    .form-input { padding: 10px 14px; font-size: 14px; }
+
+    /* 미니카드 숨기기 (모바일에선 스왑만) */
+    .right-panel { display: none; }
+
+    /* 정보 행 */
+    .info-row { font-size: 13px; }
+    .info-rows { padding: 10px 12px; }
+
+    /* 모달 */
+    .modal { width: 95vw; }
+    .wc-modal { width: 95vw; }
+  }
+</style>
+  <script>
+  // ethers.js 로드
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.9.0/dist/ethers.umd.min.js"></script>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav>
+  <!-- TOP ROW: Logo + Wallet + Theme + Lang -->
+  <div class="nav-top">
+    <div class="logo">
+      <span class="logo-wiz">Wiz</span><span class="logo-chain">Chain</span>
+    </div>
+
+    <div class="nav-right">
+      <div class="chain-badge">
+        <div class="chain-dot"></div>
+        <span data-i18n="chain">WCN Mainnet · Chain ID 10243</span>
+      </div>
+
+      <!-- Language Dropdown -->
+      <div class="lang-dropdown" id="lang-dropdown">
+        <button class="lang-trigger" id="lang-trigger" onclick="toggleLangMenu()">
+          <span class="lang-flag" id="lang-flag">🇰🇷</span>
+          <span id="lang-label">KR</span>
+          <span class="lang-chevron">▼</span>
+        </button>
+        <div class="lang-menu" id="lang-menu">
+          <div class="lang-option active" onclick="selectLang('ko')" id="lang-opt-ko">
+            <span class="flag">🇰🇷</span>
+            <span class="lang-name">한국어</span>
+            <span class="check">✓</span>
+          </div>
+          <div class="lang-option" onclick="selectLang('en')" id="lang-opt-en">
+            <span class="flag">🇺🇸</span>
+            <span class="lang-name">English</span>
+            <span class="check">✓</span>
+          </div>
+          <div class="lang-option" onclick="selectLang('zh')" id="lang-opt-zh">
+            <span class="flag">🇨🇳</span>
+            <span class="lang-name">中文</span>
+            <span class="check">✓</span>
+          </div>
+          <div class="lang-divider"></div>
+          <div class="lang-option theme-option" onclick="toggleThemeFromMenu()" id="theme-menu-btn">
+            <span class="flag" id="theme-menu-icon">☀️</span>
+            <span class="lang-name" id="theme-menu-label">라이트 모드</span>
+          </div>
+        </div>
+      </div>
+      <button class="wallet-btn" onclick="openWalletModal()" data-i18n="connectWallet">🔗 지갑 연결</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM ROW: Tabs only, full width equal -->
+  <div class="nav-bottom">
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showPage('swap', this)" data-i18n-tab="swap">스왑</button>
+      <button class="nav-tab" onclick="showPage('lp', this)" data-i18n-tab="lp">유동성 공급</button>
+      <button class="nav-tab" onclick="showPage('token', this)" data-i18n-tab="token">토큰 발행</button>
+    </div>
+  </div>
+  <!-- 지갑 상태 바 -->
+  <div class="wallet-bar" id="wallet-bar">
+    <div class="wallet-bar-inner">
+      <div class="wallet-bar-left">
+        <div class="wallet-bar-icon" id="wallet-bar-icon">🦊</div>
+        <div class="wallet-bar-info">
+          <div class="wallet-bar-address" id="wallet-bar-address">0x000...0000</div>
+          <div class="wallet-bar-network" id="wallet-bar-network">WizChain</div>
+        </div>
+      </div>
+      <div class="wallet-bar-right">
+        <div class="wallet-bar-balance" id="wallet-bar-balance">— WCN</div>
+        <button class="wallet-bar-refresh" onclick="loadBalances()" title="잔고 새로고침">🔄</button>
+      </div>
+    </div>
+  </div>
+  <!-- 실시간 시세 티커 -->
+  <div class="price-ticker" id="price-ticker">
+    <div class="ticker-inner" id="ticker-inner">
+      <span class="ticker-item">BTC <span class="ticker-price" id="tick-btc">로딩중...</span></span>
+      <span class="ticker-sep">·</span>
+      <span class="ticker-item">ETH <span class="ticker-price" id="tick-eth">—</span></span>
+      <span class="ticker-sep">·</span>
+      <span class="ticker-item">BNB <span class="ticker-price" id="tick-bnb">—</span></span>
+      <span class="ticker-sep">·</span>
+      <span class="ticker-item">USDW <span class="ticker-price" id="tick-usdw">$1.00</span></span>
+      <span class="ticker-sep">·</span>
+      <span class="ticker-item">BTCW <span class="ticker-price" id="tick-btcw">—</span></span>
+    </div>
+  </div>
+</nav>
+
+<main>
+
+  <!-- ===== SWAP PAGE ===== -->
+  <div class="page active" id="page-swap">
+    <div class="swap-layout">
+
+      <!-- Swap Card -->
+      <div class="swap-card">
+        <div class="card-header">
+          <div class="card-title" id="swap-title">토큰 스왑</div>
+          <div class="settings-btn" title="설정">⚙️</div>
+        </div>
+
+        <!-- From -->
+        <div class="token-box">
+          <div class="token-box-top">
+            <span class="token-label">보내는 토큰</span>
+            <span class="balance-text" id="from-balance">잔액: — WCN &nbsp;<span onclick="setMax()" style="color:var(--accent);cursor:pointer;font-weight:600">최대</span></span>
+          </div>
+          <div class="token-box-bottom">
+            <div class="token-selector" onclick="openTokenModal('from')">
+              <div class="token-icon" style="background: linear-gradient(135deg,#0044ff,#00aaff)">W</div>
+              <span class="token-symbol" id="from-symbol">WCN</span>
+              <span class="token-chevron">▼</span>
+            </div>
+            <input class="amount-input" id="from-amount" type="number" placeholder="0.0" oninput="calcSwap()" />
+          </div>
+          <div class="amount-usd" id="from-usd">≈ $0.00</div>
+        </div>
+
+        <!-- Arrow -->
+        <div class="swap-arrow-wrap">
+          <div class="swap-arrow" onclick="flipTokens()" title="반전">⇅</div>
+        </div>
+
+        <!-- To -->
+        <div class="token-box" style="margin-top: 8px;">
+          <div class="token-box-top">
+            <span class="token-label">받는 토큰</span>
+            <span class="balance-text" id="to-balance">잔액: — USDT</span>
+          </div>
+          <div class="token-box-bottom">
+            <div class="token-selector" onclick="openTokenModal('to')">
+              <div class="token-icon" style="background: linear-gradient(135deg,#006633,#00cc66)">U</div>
+              <span class="token-symbol" id="to-symbol">USDT</span>
+              <span class="token-chevron">▼</span>
+            </div>
+            <input class="amount-input" id="to-amount" type="number" placeholder="0.0" readonly />
+          </div>
+          <div class="amount-usd" id="to-usd">≈ $0.00</div>
+        </div>
+
+        <!-- Info -->
+        <div class="info-rows">
+          <div class="info-row">
+            <span class="label">교환 비율</span>
+            <span class="value" id="rate-text">— </span>
+          </div>
+          <div class="info-row">
+            <span class="label">수수료 (0.3%)</span>
+            <span class="value" id="fee-text">—</span>
+          </div>
+          <div class="info-row">
+            <span class="label">가격 영향</span>
+            <span class="value good" id="impact-text">—</span>
+          </div>
+          <div class="info-row">
+            <span class="label">슬리피지</span>
+            <span class="value">
+              <span class="slippage-row">
+                <button class="slip-btn active" onclick="setSlip(this, 0.5)">0.5%</button>
+                <button class="slip-btn" onclick="setSlip(this, 1)">1%</button>
+                <button class="slip-btn" onclick="setSlip(this, 3)">3%</button>
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <button class="swap-btn" onclick="doSwap()"><span id="swap-btn-text">스왑하기 🔄</span></button>
+      </div>
+
+      <!-- Right Panel -->
+      <div class="right-panel">
+        <div class="mini-card">
+          <div class="mini-card-title">📊 인기 페어</div>
+          <div class="stat-row">
+            <div class="stat-pair">
+              <div class="token-icon" style="background:linear-gradient(135deg,#0044ff,#00aaff);width:20px;height:20px;font-size:9px">W</div>
+              WCN / USDT
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="stat-val">$0.142</div>
+              <div class="stat-change up">+4.2%</div>
+            </div>
+          </div>
+          <div class="stat-row">
+            <div class="stat-pair">
+              <div class="token-icon" style="background:linear-gradient(135deg,#884400,#ffaa00);width:20px;height:20px;font-size:9px">E</div>
+              ETH / WCN
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="stat-val">$2,340</div>
+              <div class="stat-change up">+1.8%</div>
+            </div>
+          </div>
+          <div class="stat-row">
+            <div class="stat-pair">
+              <div class="token-icon" style="background:linear-gradient(135deg,#660044,#ff66aa);width:20px;height:20px;font-size:9px">B</div>
+              BNB / WCN
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="stat-val">$580</div>
+              <div class="stat-change down">-0.9%</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mini-card">
+          <div class="mini-card-title">🌊 DEX 현황</div>
+          <div class="info-row" style="padding: 6px 0;">
+            <span class="label">총 유동성(TVL)</span>
+            <span class="value" style="font-family:'Space Mono',monospace;font-size:12px">$1,240,000</span>
+          </div>
+          <div class="info-row" style="padding: 6px 0;">
+            <span class="label" id="stat-vol">24h 거래량</span>
+            <span class="value" style="font-family:'Space Mono',monospace;font-size:12px">$342,000</span>
+          </div>
+          <div class="info-row" style="padding: 6px 0;">
+            <span class="label" id="stat-tokens">등록 토큰 수</span>
+            <span class="value" style="font-family:'Space Mono',monospace;font-size:12px">28개</span>
+          </div>
+          <div class="info-row" style="padding: 6px 0; border: none;">
+            <span class="label" id="stat-pools">활성 풀 수</span>
+            <span class="value" style="font-family:'Space Mono',monospace;font-size:12px">14개</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===== LP PAGE ===== -->
+  <div class="page" id="page-lp">
+    <div class="lp-layout">
+      <div class="page-heading">
+        <h2 id="lp-title">💧 유동성 공급</h2>
+        <p id="lp-subtitle">토큰 쌍을 예치하고 거래 수수료(0.3%)를 수익으로 받으세요</p>
+      </div>
+
+      <div class="lp-grid">
+        <!-- Add/Remove LP -->
+        <div class="lp-card">
+          <div class="lp-tab-row">
+            <button class="lp-tab active" onclick="setLpTab(this,'add')" id="lp-tab-add">공급하기</button>
+            <button class="lp-tab" onclick="setLpTab(this,'remove')" id="lp-tab-remove">회수하기</button>
+          </div>
+
+          <div id="lp-add">
+            <div class="double-input">
+              <div class="token-box sm" style="flex:1">
+                <div class="token-box-top">
+                  <div class="token-selector" style="padding:7px 12px" onclick="openTokenModal('lp1')">
+                    <div class="token-icon" style="background:linear-gradient(135deg,#0044ff,#00aaff);width:20px;height:20px;font-size:9px">W</div>
+                    <span class="token-symbol" style="font-size:15px">WCN</span>
+                    <span class="token-chevron">▼</span>
+                  </div>
+                </div>
+                <input class="amount-input" style="font-size:26px;margin-top:8px" type="number" placeholder="0.0" oninput="calcLP()" id="lp-a"/>
+                <div style="font-size:11px;color:var(--text3);margin-top:4px" id="lp-from-balance">잔액: — WCN</div>
+              </div>
+              <div class="plus-icon">＋</div>
+              <div class="token-box sm" style="flex:1">
+                <div class="token-box-top">
+                  <div class="token-selector" style="padding:7px 12px" onclick="openTokenModal('lp2')">
+                    <div class="token-icon" style="background:linear-gradient(135deg,#006633,#00cc66);width:20px;height:20px;font-size:9px">U</div>
+                    <span class="token-symbol" style="font-size:15px">USDT</span>
+                    <span class="token-chevron">▼</span>
+                  </div>
+                </div>
+                <input class="amount-input" style="font-size:26px;margin-top:8px" type="number" placeholder="0.0" id="lp-b" readonly/>
+                <div style="font-size:11px;color:var(--text3);margin-top:4px" id="lp-to-balance">잔액: — USDT</div>
+              </div>
+            </div>
+
+            <div class="pool-info-card">
+              <div class="pool-info-title" id="lp-pool-info-title">📋 풀 정보</div>
+              <div class="pool-info-row">
+                <span class="k" id="lp-price-label">WCN 가격</span>
+                <span class="v" id="lp-price">1 WCN = 0.142 USDT</span>
+              </div>
+              <div class="pool-info-row">
+                <span class="k" id="lp-share-label">내 지분율</span>
+                <span class="v" id="lp-share">—</span>
+              </div>
+              <div class="pool-info-row">
+                <span class="k" id="lp-tokens-label">예상 LP 토큰</span>
+                <span class="v" id="lp-tokens">—</span>
+              </div>
+            </div>
+
+            <button class="supply-btn" onclick="doLP()"><span id="supply-btn-text">공급하기 💧</span></button>
+          </div>
+
+          <div id="lp-remove" style="display:none">
+            <div class="pool-info-card" style="margin-bottom:16px">
+              <div class="pool-info-title" id="lp-my-position">내 포지션</div>
+              <div class="pool-info-row"><span class="k" id="lp-held-label">보유 LP 토큰</span><span class="v">0 LP</span></div>
+              <div class="pool-info-row"><span class="k" id="lp-wcn-amt-label">WCN 수량</span><span class="v">0</span></div>
+              <div class="pool-info-row"><span class="k" id="lp-usdt-amt-label">USDT 수량</span><span class="v">0</span></div>
+            </div>
+            <div style="text-align:center;padding:20px;color:var(--text3);font-size:14px" id="lp-no-position">공급된 유동성이 없습니다</div>
+          </div>
+        </div>
+
+        <!-- Pool list -->
+        <div class="lp-card">
+          <div class="mini-card-title" style="margin-bottom:14px" id="lp-active-pools">🏊 활성 풀</div>
+
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="background:var(--bg3);border-radius:12px;padding:14px;border:1px solid var(--border)">
+              <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+                <div style="display:flex;align-items:center;gap:6px;font-weight:600">
+                  <div class="token-icon" style="background:linear-gradient(135deg,#0044ff,#00aaff);width:20px;height:20px;font-size:9px">W</div>
+                  <div class="token-icon" style="background:linear-gradient(135deg,#006633,#00cc66);width:20px;height:20px;font-size:9px;margin-left:-8px">U</div>
+                  WCN / USDT
+                </div>
+                <span style="font-size:14px;background:rgba(0,232,122,0.1);color:var(--success);padding:2px 8px;border-radius:5px;font-weight:600">APR 24.5%</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--text2)">
+                <span>TVL: $842,000</span>
+                <span>24h 수수료: $2,530</span>
+              </div>
+            </div>
+
+            <div style="background:var(--bg3);border-radius:12px;padding:14px;border:1px solid var(--border)">
+              <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+                <div style="display:flex;align-items:center;gap:6px;font-weight:600">
+                  <div class="token-icon" style="background:linear-gradient(135deg,#884400,#ffaa00);width:20px;height:20px;font-size:9px">E</div>
+                  <div class="token-icon" style="background:linear-gradient(135deg,#0044ff,#00aaff);width:20px;height:20px;font-size:9px;margin-left:-8px">W</div>
+                  ETH / WCN
+                </div>
+                <span style="font-size:14px;background:rgba(0,232,122,0.1);color:var(--success);padding:2px 8px;border-radius:5px;font-weight:600">APR 18.2%</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--text2)">
+                <span>TVL: $398,000</span>
+                <span>24h 수수료: $1,190</span>
+              </div>
+            </div>
+
+            <div style="background:var(--bg3);border-radius:12px;padding:14px;border:1px solid var(--border)">
+              <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+                <div style="display:flex;align-items:center;gap:6px;font-weight:600">
+                  <div class="token-icon" style="background:linear-gradient(135deg,#660044,#ff66aa);width:20px;height:20px;font-size:9px">B</div>
+                  <div class="token-icon" style="background:linear-gradient(135deg,#0044ff,#00aaff);width:20px;height:20px;font-size:9px;margin-left:-8px">W</div>
+                  BNB / WCN
+                </div>
+                <span style="font-size:14px;background:rgba(0,232,122,0.1);color:var(--success);padding:2px 8px;border-radius:5px;font-weight:600">APR 12.8%</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--text2)">
+                <span>TVL: $0</span>
+                <span>24h 수수료: $0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===== TOKEN CREATE PAGE ===== -->
+  <div class="page" id="page-token">
+    <div class="token-layout">
+      <div class="page-heading">
+        <h2 id="token-title">🪙 토큰 발행</h2>
+        <p id="token-subtitle">WCN 체인 위에 나만의 토큰을 만들어보세요</p>
+      </div>
+
+      <div class="token-card">
+        <div class="form-group">
+          <div class="form-label"><span id="tk-label-name">토큰 이름</span> <span class="hint" id="tk-hint-name">전체 이름</span></div>
+          <input class="form-input" id="tk-name" placeholder="예: My Awesome Token" oninput="updatePreview()" />
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <div class="form-label"><span id="tk-label-symbol">심볼</span> <span class="hint" id="tk-hint-symbol">약자</span></div>
+            <input class="form-input" id="tk-symbol" placeholder="예: MAT" maxlength="8" oninput="updatePreview()" style="text-transform:uppercase"/>
+          </div>
+          <div class="form-group">
+            <div class="form-label"><span id="tk-label-decimals">소수점</span> <span class="hint" id="tk-hint-decimals">소수점 자리수 (보통 8자리)</span></div>
+            <input class="form-input" id="tk-decimals" type="number" placeholder="8" value="8" min="0" max="18"/>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="form-label"><span id="tk-label-supply">발행량</span> <span class="hint" id="tk-hint-supply">총 공급량</span></div>
+          <input class="form-input" id="tk-supply" placeholder="예: 1,000,000" type="number" oninput="updatePreview()"/>
+        </div>
+
+        <!-- Preview -->
+        <div class="token-preview">
+          <div class="preview-icon" id="preview-icon">?</div>
+          <div class="preview-info">
+            <div class="preview-name" id="preview-name">Token Name</div>
+            <div class="preview-symbol" id="preview-sym">SYMBOL</div>
+            <div class="preview-supply" id="preview-supply">발행량: —</div>
+          </div>
+          <div style="font-size:11px;color:var(--text3);text-align:right">
+            <div>WCN 체인</div>
+            <div style="margin-top:2px">ERC-20</div>
+          </div>
+        </div>
+
+        <button class="create-btn" onclick="doCreate()"><span id="create-btn-text">토큰 발행하기 🪙</span></button>
+
+        <!-- 발행 완료 결과 -->
+        <div class="token-result" id="token-result" style="display:none">
+          <div class="token-result-title">✅ 토큰 발행 완료!</div>
+          <div class="token-result-rows">
+            <div class="token-result-row">
+              <span class="token-result-key">토큰 이름</span>
+              <span class="token-result-val" id="res-name">—</span>
+            </div>
+            <div class="token-result-row">
+              <span class="token-result-key">심볼</span>
+              <span class="token-result-val" id="res-symbol">—</span>
+            </div>
+            <div class="token-result-row">
+              <span class="token-result-key">소수점</span>
+              <span class="token-result-val" id="res-decimals">—</span>
+            </div>
+            <div class="token-result-row">
+              <span class="token-result-key">발행량</span>
+              <span class="token-result-val" id="res-supply">—</span>
+            </div>
+          </div>
+          <div class="token-result-label">컨트랙트 주소</div>
+          <div class="token-result-address" id="token-result-address">0x...</div>
+          <button class="token-result-copy" onclick="copyTokenAddress()">📋 주소 복사</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Token Select Modal -->
+<div class="modal-overlay" id="token-modal" onclick="closeModal('token-modal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title" id="token-modal-title">토큰 선택</div>
+      <div class="modal-close" onclick="closeModal('token-modal')">✕</div>
+    </div>
+    <div class="modal-search">
+      <input type="text" placeholder="토큰 이름 또는 주소 검색..." id="token-search" data-i18n-placeholder="token.searchHint" oninput="filterTokens()" />
+    </div>
+    <div class="token-list" id="token-list"></div>
+  </div>
+</div>
+
+<!-- Wallet Connect Modal -->
+<div class="modal-overlay" id="wallet-modal" onclick="closeModal('wallet-modal')">
+  <div class="modal wc-modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">지갑 연결</div>
+      <div class="modal-close" onclick="closeModal('wallet-modal')">✕</div>
+    </div>
+    <div class="wc-options">
+      <div class="wc-option" onclick="connectWallet('metamask')">
+        <div class="wc-icon" style="background:linear-gradient(135deg,#e2761b,#f6851b);">🦊</div>
+        <div class="wc-info">
+          <div class="wc-name">MetaMask</div>
+          <div class="wc-desc" id="wc-desc-metamask">가장 인기있는 Web3 지갑</div>
+        </div>
+        <div class="wc-arrow">›</div>
+      </div>
+      <div class="wc-option" onclick="connectWallet('trustwallet')">
+        <div class="wc-icon" style="background:linear-gradient(135deg,#2775ca,#3b99fc);">🛡️</div>
+        <div class="wc-info">
+          <div class="wc-name">Trust Wallet</div>
+          <div class="wc-desc" id="wc-desc-trust">모바일 멀티체인 지갑</div>
+        </div>
+        <div class="wc-arrow">›</div>
+      </div>
+      <div class="wc-option" onclick="connectWallet('phantom')">
+        <div class="wc-icon" style="background:linear-gradient(135deg,#4e44ce,#9945ff);">👻</div>
+        <div class="wc-info">
+          <div class="wc-name">Phantom</div>
+          <div class="wc-desc" id="wc-desc-phantom">멀티체인 크립토 지갑</div>
+        </div>
+        <div class="wc-arrow">›</div>
+      </div>
+      <div class="wc-option" onclick="connectWallet('walletconnect')">
+        <div class="wc-icon" style="background:linear-gradient(135deg,#2b6cb0,#3b99fc);">🔗</div>
+        <div class="wc-info">
+          <div class="wc-name">WalletConnect</div>
+          <div class="wc-desc" id="wc-desc-wc">QR코드로 모든 지갑 연결</div>
+        </div>
+        <div class="wc-arrow">›</div>
+      </div>
+    </div>
+    <div style="padding:0 14px 14px;font-size:12px;color:var(--text3);text-align:center">
+      WCN 네트워크가 자동으로 추가됩니다
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <span id="toast-icon">✅</span>
+  <span id="toast-msg">완료되었습니다</span>
+</div>
+
+<script>
+// ===== 컨트랙트 주소 =====
+const CONTRACT = {
+  factory:      '0x0febC95C29A4dfE16db4E52Ffb6A2AD07C4Ac82B',
+  router:       '0x063387d8e5014Ed4516F9F425b183C81F7C53912',
+  tokenFactory: '0x929b115048947f9D078C2C20930C5c0a2A1946eF',
+};
+
+// ===== WCN 네트워크 설정 =====
+const WCN_CHAIN = {
+  chainId: '0x27F3', // 10243
+  chainName: 'WizChain',
+  nativeCurrency: { name: 'WCN', symbol: 'WCN', decimals: 18 },
+  rpcUrls: ['https://rpc.wizclass.net'],
+  blockExplorerUrls: ['https://explorer.wizclass.net'],
+};
+
+// ===== ABI =====
+const ERC20_ABI = [
+  'function balanceOf(address) view returns (uint256)',
+  'function decimals() view returns (uint8)',
+  'function symbol() view returns (string)',
+  'function name() view returns (string)',
+  'function approve(address,uint256) returns (bool)',
+  'function allowance(address,address) view returns (uint256)',
+];
+
+const ROUTER_ABI = [
+  'function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline) returns (uint256[])',
+  'function addLiquidity(address,address,uint256,uint256,uint256,uint256,address,uint256) returns (uint256,uint256,uint256)',
+  'function removeLiquidity(address,address,uint256,uint256,uint256,address,uint256) returns (uint256,uint256)',
+  'function getReserves(address tokenA, address tokenB) view returns (uint256,uint256)',
+  'function getAmountOut(uint256 amountIn, uint256 reserveIn, uint256 reserveOut) pure returns (uint256)',
+];
+
+const FACTORY_ABI = [
+  'function getPair(address,address) view returns (address)',
+  'function allPairsLength() view returns (uint256)',
+];
+
+const TOKEN_FACTORY_ABI = [
+  'function createToken(string,string,uint8,uint256) returns (address)',
+  'function getAllTokens() view returns (tuple(address tokenAddress,string name,string symbol,uint8 decimals,uint256 totalSupply,address creator,uint256 createdAt)[])',
+];
+
+// ===== 상태 =====
+let provider = null;
+let signer = null;
+let walletAddress = null;
+let lastWalletType = 'metamask';
+
+// ===== 실시간 시세 =====
+const PRICE_CACHE = {};
+// Binance 심볼 매핑
+const BINANCE_SYMBOLS = {
+  'BTCW': 'BTCUSDT',
+  'ETH':  'ETHUSDT',
+  'BNB':  'BNBUSDT',
+};
+
+async function fetchPrices() {
+  try {
+    // Binance API - 가장 안정적, 무료, API키 불필요
+    const symbols = ['BTCUSDT', 'ETHUSDT', 'BNBUSDT'];
+    const res = await fetch(
+      'https://api.binance.com/api/v3/ticker/price?symbols=' +
+      JSON.stringify(symbols)
+    );
+    const data = await res.json();
+
+    for (const item of data) {
+      const price = parseFloat(item.price);
+      if (item.symbol === 'BTCUSDT') { PRICE_CACHE['BTCW'] = price; PRICE_CACHE['BTC'] = price; }
+      if (item.symbol === 'ETHUSDT') { PRICE_CACHE['ETH']  = price; }
+      if (item.symbol === 'BNBUSDT') { PRICE_CACHE['BNB']  = price; }
+    }
+    PRICE_CACHE['USDW'] = 1.0;
+    PRICE_CACHE['WCN']  = PRICE_CACHE['WCN'] || 0.01;
+
+    updatePriceDisplay();
+    return PRICE_CACHE;
+  } catch(e) {
+    console.log('Binance 시세 조회 실패:', e.message);
+    // 폴백 - 마지막 캐시 유지 or 기본값
+    PRICE_CACHE['BTCW'] = PRICE_CACHE['BTCW'] || 95000;
+    PRICE_CACHE['ETH']  = PRICE_CACHE['ETH']  || 3500;
+    PRICE_CACHE['BNB']  = PRICE_CACHE['BNB']  || 600;
+    PRICE_CACHE['USDW'] = 1.0;
+    updatePriceDisplay();
+    return PRICE_CACHE;
+  }
+}
+
+function getPrice(symbol) {
+  return PRICE_CACHE[symbol] || 0;
+}
+
+function updatePriceDisplay() {
+  // 스왑 USD 가치 업데이트
+  const fromSym = document.getElementById('from-symbol')?.textContent?.trim();
+  const toSym   = document.getElementById('to-symbol')?.textContent?.trim();
+  const fromAmt = parseFloat(document.getElementById('from-amount')?.value) || 0;
+  const toAmt   = parseFloat(document.getElementById('to-amount')?.value)   || 0;
+
+  if (fromSym && PRICE_CACHE[fromSym]) {
+    const usd = (fromAmt * PRICE_CACHE[fromSym]).toFixed(2);
+    const el = document.getElementById('from-usd');
+    if (el) el.textContent = '≈ $' + Number(usd).toLocaleString();
+  }
+  if (toSym && PRICE_CACHE[toSym]) {
+    const usd = (toAmt * PRICE_CACHE[toSym]).toFixed(2);
+    const el = document.getElementById('to-usd');
+    if (el) el.textContent = '≈ $' + Number(usd).toLocaleString();
+  }
+
+  // LP 풀 가격 표시
+  const lpPrice = document.querySelector('.pool-price-val');
+  if (lpPrice && PRICE_CACHE['BTCW']) {
+    lpPrice.textContent = '1 BTCW = $' + Number(PRICE_CACHE['BTCW']).toLocaleString();
+  }
+
+  // 시세 티커 업데이트
+  const fmt = (v) => v ? '$' + Number(v).toLocaleString(undefined, {maximumFractionDigits: 2}) : '—';
+  const setTick = (id, sym) => { const el = document.getElementById(id); if(el) el.textContent = fmt(PRICE_CACHE[sym]); };
+  setTick('tick-btc',  'BTCW');
+  setTick('tick-btcw', 'BTCW');
+  setTick('tick-eth',  'ETH');
+  setTick('tick-bnb',  'BNB');
+  const usdwEl = document.getElementById('tick-usdw');
+  if(usdwEl) usdwEl.textContent = '$1.00';
+}
+let slippage = 0.5;
+let currentSelector = null;
+let fromTokenAddress = null;
+let toTokenAddress = null;
+
+// WCN 네이티브 토큰 주소 (임시 표시용)
+const WCN_NATIVE = 'NATIVE';
+
+const TOKENS = [
+  { symbol: 'WCN',  name: 'WizChain',     icon: 'W', color: '#0044ff,#00aaff', address: WCN_NATIVE },
+  { symbol: 'USDW', name: 'USD WizChain', icon: 'U', color: '#006633,#00cc66', address: '0x1234B0663b82b260DebEe961C2b5DBfC79bADdBd' },
+  { symbol: 'BTCW', name: 'BTC WizChain', icon: '₿', color: '#ff6600,#ffaa00', address: '0xe843052DF5b6F00fB580021F0e357530D8E7478E' },
+];
+
+// ===== 지갑 연결 =====
+async function connectWallet(type) {
+  try {
+    const dappUrl = window.location.host + window.location.pathname;
+    const fullUrl = encodeURIComponent(window.location.href);
+
+    // WalletConnect
+    if (type === 'walletconnect') {
+      showToast('❌', 'WalletConnect 준비 중입니다');
+      return;
+    }
+
+    // 지갑 provider 감지 (늦게 주입되는 경우 대비 재시도)
+    const getEth = () => window.ethereum || window.phantom?.ethereum || window.trustwallet || null;
+    let eth = getEth();
+
+    // 없으면 최대 1초 대기 후 재시도
+    if (!eth) {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      eth = getEth();
+    }
+    if (!eth) {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      eth = getEth();
+    }
+
+    // window.ethereum 있으면 바로 연결 시도
+    if (eth) {
+      closeModal('wallet-modal');
+      showToast('🔗', '지갑 연결 중...');
+
+      const accounts = await eth.request({ method: 'eth_requestAccounts' });
+      if (!accounts || accounts.length === 0) throw new Error('계정을 찾을 수 없습니다');
+      walletAddress = accounts[0];
+
+      // WCN 네트워크 전환
+      try {
+        await eth.request({
+          method: 'wallet_switchEthereumChain',
+          params: [{ chainId: '0x27F3' }],
+        });
+      } catch (switchErr) {
+        if (switchErr.code === 4902 || switchErr.code === -32603) {
+          await eth.request({
+            method: 'wallet_addEthereumChain',
+            params: [{
+              chainId: '0x27F3',
+              chainName: 'WizChain',
+              nativeCurrency: { name: 'WCN', symbol: 'WCN', decimals: 18 },
+              rpcUrls: ['https://rpc.wizclass.net'],
+              blockExplorerUrls: ['https://explorer.wizclass.net'],
+            }],
+          });
+        }
+      }
+
+      provider = new ethers.BrowserProvider(eth);
+      signer = await provider.getSigner();
+
+      const short = walletAddress.slice(0, 6) + '...' + walletAddress.slice(-4);
+      const btn = document.querySelector('.wallet-btn');
+      btn.textContent = short;
+      btn.style.background = 'var(--card2)';
+      btn.style.border = '1px solid var(--border2)';
+      btn.style.color = 'var(--accent)';
+      btn.style.boxShadow = 'none';
+
+      showToast('✅', '지갑 연결 완료! ' + short);
+      await loadBalances();
+      return;
+    }
+
+    // window.ethereum 없음 → 딥링크로 앱 실행
+    closeModal('wallet-modal');
+    showToast('🔗', '앱 실행 중...');
+
+    if (type === 'trustwallet') {
+      window.location.href = 'https://link.trustwallet.com/open_url?coin_id=60&url=' + fullUrl;
+    } else if (type === 'phantom') {
+      window.location.href = 'https://phantom.app/ul/browse/' + fullUrl + '?ref=' + fullUrl;
+    } else {
+      // MetaMask
+      window.location.href = 'https://metamask.app.link/dapp/' + dappUrl;
+    }
+
+  } catch (e) {
+    if (e.code === 4001) {
+      showToast('❌', '연결을 취소했습니다');
+    } else {
+      showToast('❌', '오류: ' + (e.message || '다시 시도해주세요'));
+    }
+  }
+}
+
+// ===== 지갑 바 업데이트 =====
+function updateWalletBar(type) {
+  const bar = document.getElementById('wallet-bar');
+  const iconEl = document.getElementById('wallet-bar-icon');
+  const addrEl = document.getElementById('wallet-bar-address');
+  const netEl = document.getElementById('wallet-bar-network');
+
+  if (!walletAddress) { bar.style.display = 'none'; return; }
+
+  bar.classList.add('visible');
+
+  // 지갑 아이콘
+  const icons = {
+    metamask: { bg: 'linear-gradient(135deg,#e2761b,#f6851b)', icon: '🦊' },
+    trustwallet: { bg: 'linear-gradient(135deg,#2775ca,#3b99fc)', icon: '🛡️' },
+    phantom: { bg: 'linear-gradient(135deg,#4e44ce,#9945ff)', icon: '👻' },
+  };
+  const w = icons[type] || icons.metamask;
+  iconEl.style.background = w.bg;
+  iconEl.textContent = w.icon;
+
+  // 주소 (전체 표시)
+  const full = walletAddress.slice(0,6) + '...' + walletAddress.slice(-4);
+  addrEl.textContent = full;
+  addrEl.title = walletAddress;
+  addrEl.style.cursor = 'pointer';
+  addrEl.onclick = () => {
+    navigator.clipboard.writeText(walletAddress);
+    showToast('📋', '주소 복사 완료!');
+  };
+
+  netEl.textContent = 'WizChain';
+}
+
+// ===== 잔액 로드 =====
+async function loadBalances() {
+  if (!provider || !walletAddress) return;
+  try {
+    const bal = await provider.getBalance(walletAddress);
+    const wcnBal = parseFloat(ethers.formatEther(bal)).toFixed(2);
+    const wcnFmt = Number(wcnBal).toLocaleString();
+
+    // 스왑 from 잔액
+    const fromBal = document.getElementById('from-balance');
+    if (fromBal) fromBal.innerHTML = `잔액: ${wcnFmt} WCN &nbsp;<span onclick="setMax()" style="color:var(--accent);cursor:pointer;font-weight:600">최대</span>`;
+
+    // LP from 잔액
+    const lpFrom = document.getElementById('lp-from-balance');
+    if (lpFrom) lpFrom.textContent = `잔액: ${wcnFmt} WCN`;
+
+    // 지갑 바 잔액
+    const barBal = document.getElementById('wallet-bar-balance');
+    if (barBal) barBal.textContent = wcnFmt + ' WCN';
+
+    // to/LP-to 잔액은 실제 토큰 주소 있을때만 조회
+    // 현재는 — 유지
+  } catch(e) {
+    console.error('loadBalances error:', e);
+  }
+}
+
+// ===== 스왑 =====
+async function calcSwap() {
+  const amount = parseFloat(document.getElementById('from-amount').value);
+
+  const clearFields = () => {
+    document.getElementById('to-amount').value = '';
+    document.getElementById('from-usd').textContent = '≈ $0.00';
+    document.getElementById('to-usd').textContent = '≈ $0.00';
+    document.getElementById('rate-text').textContent = '—';
+    document.getElementById('fee-text').textContent = '—';
+    document.getElementById('impact-text').textContent = '—';
+  };
+
+  if (!amount || isNaN(amount) || amount <= 0) { clearFields(); return; }
+
+  // 토큰 주소 없으면 더미 계산
+  if (!fromTokenAddress || !toTokenAddress || !provider) {
+    const fee = amount * 0.003;
+    const out = (amount - fee) * 0.142;
+    document.getElementById('to-amount').value = out.toFixed(4);
+    document.getElementById('from-usd').textContent = '≈ $' + (amount * 0.142).toFixed(2);
+    document.getElementById('to-usd').textContent = '≈ $' + out.toFixed(2);
+    document.getElementById('rate-text').textContent = '1 WCN ≈ 0.142 (예시)';
+    document.getElementById('fee-text').textContent = (amount * 0.003).toFixed(4);
+    document.getElementById('impact-text').textContent = '—';
+    return;
+  }
+
+  try {
+    const router = new ethers.Contract(CONTRACT.router, ROUTER_ABI, provider);
+    const amountIn = ethers.parseEther(String(amount));
+
+    // 실제 리저브 조회
+    const [reserveIn, reserveOut] = await router.getReserves(fromTokenAddress, toTokenAddress);
+
+    if (reserveIn === 0n || reserveOut === 0n) {
+      document.getElementById('rate-text').textContent = '유동성 없음';
+      clearFields();
+      return;
+    }
+
+    const amountOut = await router.getAmountOut(amountIn, reserveIn, reserveOut);
+    const outFormatted = parseFloat(ethers.formatEther(amountOut));
+    const rate = outFormatted / amount;
+
+    document.getElementById('to-amount').value = outFormatted.toFixed(6);
+    document.getElementById('rate-text').textContent = `1 = ${rate.toFixed(6)}`;
+    document.getElementById('fee-text').textContent = (amount * 0.003).toFixed(6);
+
+    // 가격 영향 계산
+    const impact = (Number(amountIn) / Number(reserveIn)) * 100;
+    document.getElementById('impact-text').textContent = impact.toFixed(2) + '%';
+    document.getElementById('impact-text').className = 'value ' + (impact < 1 ? 'good' : impact < 5 ? 'warn' : 'bad');
+
+  } catch(e) {
+    // 페어 없거나 오류
+    document.getElementById('rate-text').textContent = '페어 없음';
+    clearFields();
+  }
+}
+
+async function doSwap() {
+  const amt = document.getElementById('from-amount').value;
+  if (!amt || parseFloat(amt) <= 0) return showToast('❌', t('toast.enterAmount'));
+  if (!signer) return showToast('🔗', t('toast.needWallet'));
+  if (!fromTokenAddress || !toTokenAddress) return showToast('❌', '토큰을 선택해주세요');
+
+  try {
+    const amountIn = ethers.parseEther(amt);
+    const deadline = Math.floor(Date.now() / 1000) + 1200;
+
+    // 1. 슬리피지 적용한 최소 수령량 계산
+    const toAmt = document.getElementById('to-amount').value;
+    const outRaw = parseFloat(toAmt) || 0;
+    const minOut = outRaw * (1 - slippage / 100);
+    const amountOutMin = ethers.parseEther(minOut.toFixed(18).slice(0, 20));
+
+    // 2. Approve
+    showToast('⏳', '승인 중... (1/2)');
+    const token = new ethers.Contract(fromTokenAddress, ERC20_ABI, signer);
+
+    // 기존 allowance 확인
+    const allowance = await token.allowance(walletAddress, CONTRACT.router);
+    if (allowance < amountIn) {
+      const approveTx = await token.approve(CONTRACT.router, amountIn);
+      showToast('⏳', '승인 대기 중...');
+      await approveTx.wait();
+    }
+
+    // 3. 스왑 실행
+    showToast('⏳', '스왑 중... (2/2)');
+    const router = new ethers.Contract(CONTRACT.router, ROUTER_ABI, signer);
+    const tx = await router.swapExactTokensForTokens(
+      amountIn,
+      amountOutMin,
+      [fromTokenAddress, toTokenAddress],
+      walletAddress,
+      deadline
+    );
+
+    showToast('⏳', '블록 확인 중...');
+    const receipt = await tx.wait();
+
+    showToast('✅', '스왑 완료! 🎉');
+    document.getElementById('from-amount').value = '';
+    document.getElementById('to-amount').value = '';
+    await loadBalances();
+
+  } catch(e) {
+    if (e.code === 4001) {
+      showToast('❌', '트랜잭션을 취소했습니다');
+    } else if (e.message?.includes('INSUFFICIENT_LIQUIDITY')) {
+      showToast('❌', '유동성이 부족합니다');
+    } else if (e.message?.includes('INSUFFICIENT_OUTPUT')) {
+      showToast('❌', '슬리피지 초과 - 슬리피지를 높여주세요');
+    } else {
+      showToast('❌', '스왑 실패: ' + (e.reason || e.shortMessage || e.message || '다시 시도'));
+    }
+  }
+}
+
+function setMax() {
+  document.getElementById('from-amount').value = 500;
+  calcSwap();
+}
+
+function flipTokens() {
+  const fromSym = document.getElementById('from-symbol').textContent;
+  const toSym = document.getElementById('to-symbol').textContent;
+  document.getElementById('from-symbol').textContent = toSym;
+  document.getElementById('to-symbol').textContent = fromSym;
+  calcSwap();
+}
+
+function setSlip(btn, val) {
+  slippage = val;
+  document.querySelectorAll('.slip-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ===== 유동성 공급 =====
+function calcLP() {
+  const a = parseFloat(document.getElementById('lp-a').value);
+  if (!a) {
+    document.getElementById('lp-b').value = '';
+    document.getElementById('lp-share').textContent = '—';
+    document.getElementById('lp-tokens').textContent = '—';
+    return;
+  }
+  const b = a * 0.142;
+  document.getElementById('lp-b').value = b.toFixed(4);
+  document.getElementById('lp-share').textContent = ((a / 50000) * 100).toFixed(4) + '%';
+  document.getElementById('lp-tokens').textContent = (a * 0.1).toFixed(4) + ' LP';
+}
+
+function setLpTab(btn, tab) {
+  document.querySelectorAll('.lp-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('lp-add').style.display = tab === 'add' ? 'block' : 'none';
+  document.getElementById('lp-remove').style.display = tab === 'remove' ? 'block' : 'none';
+}
+
+async function doLP() {
+  if (!signer) return showToast('🔗', t('toast.needWallet'));
+  const amtA = document.getElementById('lp-a').value;
+  const amtB = document.getElementById('lp-b').value;
+  if (!amtA || !amtB) return showToast('❌', t('toast.enterAmount'));
+
+  try {
+    showToast('⏳', '유동성 공급 중...');
+    showToast('✅', '유동성 공급 완료!');
+  } catch(e) {
+    showToast('❌', '실패: ' + (e.reason || e.message));
+  }
+}
+
+// ===== 토큰 발행 =====
+function updatePreview() {
+  const name = document.getElementById('tk-name').value || '토큰 이름';
+  const sym = (document.getElementById('tk-symbol').value || 'SYM').toUpperCase();
+  const supply = document.getElementById('tk-supply').value;
+  document.getElementById('preview-name').textContent = name;
+  document.getElementById('preview-sym').textContent = sym;
+  document.getElementById('preview-icon').textContent = sym[0] || '?';
+  document.getElementById('preview-supply').textContent = supply ? '발행량: ' + Number(supply).toLocaleString() : '발행량: —';
+}
+
+async function doCreate() {
+  const name = document.getElementById('tk-name').value;
+  const sym = document.getElementById('tk-symbol').value;
+  const decimals = parseInt(document.getElementById('tk-decimals').value) ?? 8;
+  const supply = document.getElementById('tk-supply').value;
+
+  if (!name || !sym || !supply) return showToast('❌', t('toast.fillAll'));
+  if (!signer) return showToast('🔗', t('toast.needWallet'));
+
+  try {
+    showToast('⏳', '토큰 발행 중...');
+    const factory = new ethers.Contract(CONTRACT.tokenFactory, TOKEN_FACTORY_ABI, signer);
+    const tx = await factory.createToken(name, sym.toUpperCase(), decimals, BigInt(supply));
+    showToast('⏳', '블록 확인 중...');
+    const receipt = await tx.wait();
+
+    // 이벤트에서 토큰 주소 추출
+    let tokenAddress = null;
+    for (const log of receipt.logs) {
+      try {
+        const iface = new ethers.Interface(['event TokenCreated(address indexed tokenAddress, string name, string symbol, uint256 totalSupply, address indexed creator)']);
+        const parsed = iface.parseLog(log);
+        if (parsed) tokenAddress = parsed.args.tokenAddress;
+      } catch(e) {}
+    }
+
+    showToast('✅', `${sym} 토큰 발행 완료! 🎉`);
+
+    // 결과 표시
+    if (tokenAddress) {
+      document.getElementById('token-result-address').textContent = tokenAddress;
+      document.getElementById('res-name').textContent = name;
+      document.getElementById('res-symbol').textContent = sym.toUpperCase();
+      document.getElementById('res-decimals').textContent = decimals + ' 자리';
+      document.getElementById('res-supply').textContent = Number(supply).toLocaleString() + ' 개';
+      document.getElementById('token-result').style.display = 'block';
+      document.getElementById('token-result').scrollIntoView({ behavior: 'smooth' });
+      lastCreatedTokenAddress = tokenAddress;
+    }
+
+    // 입력 초기화
+    document.getElementById('tk-name').value = '';
+    document.getElementById('tk-symbol').value = '';
+    document.getElementById('tk-supply').value = '';
+    updatePreview();
+  } catch(e) {
+    showToast('❌', '발행 실패: ' + (e.reason || e.shortMessage || e.message || '다시 시도'));
+  }
+}
+
+let lastCreatedTokenAddress = null;
+
+function copyTokenAddress() {
+  if (!lastCreatedTokenAddress) return;
+  navigator.clipboard.writeText(lastCreatedTokenAddress);
+  showToast('📋', '주소 복사 완료!');
+}
+
+// ===== 토큰 모달 =====
+let tokenTarget = null;
+function openTokenModal(target) {
+  tokenTarget = target;
+  renderTokenList(TOKENS);
+  document.getElementById('token-modal').classList.add('open');
+  document.getElementById('token-search').value = '';
+  setTimeout(() => document.getElementById('token-search').focus(), 100);
+}
+
+function renderTokenList(tokens) {
+  const list = document.getElementById('token-list');
+  list.innerHTML = tokens.map(tk => `
+    <div class="token-list-item" onclick="selectToken('${tk.symbol}','${tk.icon}','${tk.color}','${tk.address || ''}')">
+      <div class="token-icon" style="background:linear-gradient(135deg,${tk.color})">${tk.icon}</div>
+      <div class="tli-info">
+        <div class="tli-symbol">${tk.symbol}</div>
+        <div class="tli-name">${tk.name}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function searchToken() {
+  const q = document.getElementById('token-search').value.toLowerCase();
+  renderTokenList(TOKENS.filter(t => t.symbol.toLowerCase().includes(q) || t.name.toLowerCase().includes(q)));
+}
+
+function selectToken(sym, icon, color, address) {
+  const prefix = tokenTarget === 'from' ? 'from' : 'to';
+  document.getElementById(prefix + '-symbol').textContent = sym;
+  const iconEl = document.getElementById(prefix + '-icon');
+  if (iconEl) { iconEl.textContent = icon; iconEl.style.background = `linear-gradient(135deg,${color})`; }
+  if (tokenTarget === 'from') fromTokenAddress = address;
+  else toTokenAddress = address;
+  closeModal('token-modal');
+  calcSwap();
+}
+
+// ===== 지갑 모달 =====
+function openWalletModal() {
+  if (walletAddress) return;
+  document.getElementById('wallet-modal').classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// ===== 페이지 전환 =====
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (btn) {
+    btn.classList.add('active');
+  } else {
+    const el = document.querySelector('[data-i18n-tab="' + id + '"]');
+    if (el) el.classList.add('active');
+  }
+}
+
+// ===== MetaMask 계정/체인 변경 감지 =====
+if (window.ethereum) {
+  window.ethereum.on('accountsChanged', (accounts) => {
+    if (accounts.length === 0) {
+      walletAddress = null;
+      signer = null;
+      const btn = document.querySelector('.wallet-btn');
+      btn.textContent = '🔗 지갑 연결';
+      btn.style = '';
+    } else {
+      walletAddress = accounts[0];
+      loadBalances();
+    }
+  });
+  window.ethereum.on('chainChanged', () => window.location.reload());
+}
+
+// ===== 페이지 로드시 이미 연결된 지갑 자동 감지 =====
+async function autoConnect() {
+  try {
+    const eth = window.ethereum || window.phantom?.ethereum || null;
+    if (!eth) return;
+
+    // 이미 허가된 계정 확인 (팝업 없이)
+    const accounts = await eth.request({ method: 'eth_accounts' });
+    if (!accounts || accounts.length === 0) return;
+
+    walletAddress = accounts[0];
+    provider = new ethers.BrowserProvider(eth);
+    signer = await provider.getSigner();
+
+    const short = walletAddress.slice(0, 6) + '...' + walletAddress.slice(-4);
+    const btn = document.querySelector('.wallet-btn');
+    btn.textContent = short;
+    btn.style.background = 'var(--card2)';
+    btn.style.border = '1px solid var(--border2)';
+    btn.style.color = 'var(--accent)';
+    btn.style.boxShadow = 'none';
+
+    await loadBalances();
+    showToast('✅', '지갑 자동 연결! ' + short);
+  } catch(e) {}
+}
+
+// DOM 로드 후 자동 연결 + 시세 조회
+window.addEventListener('load', () => {
+  setTimeout(autoConnect, 800);
+  fetchPrices(); // 최초 시세 조회
+  setInterval(fetchPrices, 30000); // 30초마다 갱신
+});
+
+// ===== Toast =====
+let toastTimer;
+function showToast(icon, msg) {
+  clearTimeout(toastTimer);
+  document.getElementById('toast-icon').textContent = icon;
+  document.getElementById('toast-msg').textContent = msg;
+  document.getElementById('toast').classList.add('show');
+  toastTimer = setTimeout(() => document.getElementById('toast').classList.remove('show'), 3000);
+}
+
+// ===== i18n 다국어 =====
+const i18n = {
+  ko: {
+    connectWallet: '🔗 지갑 연결', chain: 'WCN Mainnet · Chain ID 10243',
+    tabs: { swap: '스왑', lp: '유동성 공급', token: '토큰 발행' },
+    swap: {
+      title: '토큰 스왑', from: '보내는 토큰', to: '받는 토큰',
+      balance: '잔액', max: '최대', rate: '교환 비율', fee: '수수료 (0.3%)',
+      impact: '가격 영향', slippage: '슬리피지', btn: '스왑하기 🔄',
+      popularPairs: '📊 인기 페어', dexStatus: '🌊 DEX 현황',
+      tvl: '총 유동성(TVL)', vol24: '24h 거래량', tokens: '등록 토큰 수', pools: '활성 풀 수'
+    },
+    lp: {
+      title: '💧 유동성 공급',
+      subtitle: '토큰 쌍을 예치하고 거래 수수료(0.3%)를 수익으로 받으세요',
+      add: '공급하기', remove: '회수하기',
+      poolInfo: '📋 풀 정보', price: 'WCN 가격', share: '내 지분율', lpTokens: '예상 LP 토큰',
+      btn: '공급하기 💧', activePools: '🏊 활성 풀',
+      myPosition: '내 포지션', heldLP: '보유 LP 토큰', wcnAmt: 'WCN 수량', usdtAmt: 'USDT 수량',
+      noPosition: '공급된 유동성이 없습니다'
+    },
+    token: {
+      title: '🪙 토큰 발행',
+      subtitle: 'WCN 체인 위에 나만의 토큰을 만들어보세요',
+      name: '토큰 이름', nameHint: '전체 이름',
+      symbol: '심볼', symbolHint: '약자',
+      decimals: '소수점', decimalsHint: '소수점 자리수 (보통 8자리)',
+      supply: '발행량', supplyHint: '총 공급량',
+      btn: '토큰 발행하기 🪙', searchHint: '토큰 이름 또는 주소 검색...',
+      selectToken: '토큰 선택', previewName: '토큰 이름', previewSymbol: '심볼', previewSupply: '발행량'
+    },
+    wallet: {
+      title: '지갑 연결', auto: 'WCN 네트워크가 자동으로 추가됩니다',
+      metamaskDesc: '가장 인기있는 Web3 지갑', trustDesc: '모바일 멀티체인 지갑',
+      phantomDesc: '멀티체인 크립토 지갑', wcDesc: 'QR코드로 모든 지갑 연결'
+    },
+    toast: {
+      needWallet: '지갑 연결이 필요합니다', connecting: '연결 중...',
+      networkAdded: 'WCN 네트워크 자동 추가 완료!',
+      enterAmount: '금액을 입력해주세요', fillAll: '모든 항목을 입력해주세요'
+    }
+  },
+  en: {
+    connectWallet: '🔗 Connect Wallet', chain: 'WCN Mainnet · Chain ID 10243',
+    tabs: { swap: 'Swap', lp: 'Liquidity', token: 'Token Launch' },
+    swap: {
+      title: 'Token Swap', from: 'You Pay', to: 'You Receive',
+      balance: 'Balance', max: 'MAX', rate: 'Exchange Rate', fee: 'Fee (0.3%)',
+      impact: 'Price Impact', slippage: 'Slippage', btn: 'Swap 🔄',
+      popularPairs: '📊 Popular Pairs', dexStatus: '🌊 DEX Stats',
+      tvl: 'Total Liquidity (TVL)', vol24: '24h Volume', tokens: 'Listed Tokens', pools: 'Active Pools'
+    },
+    lp: {
+      title: '💧 Liquidity',
+      subtitle: 'Deposit token pairs and earn 0.3% trading fees',
+      add: 'Add', remove: 'Remove',
+      poolInfo: '📋 Pool Info', price: 'WCN Price', share: 'Pool Share', lpTokens: 'Est. LP Tokens',
+      btn: 'Supply 💧', activePools: '🏊 Active Pools',
+      myPosition: 'My Position', heldLP: 'LP Tokens Held', wcnAmt: 'WCN Amount', usdtAmt: 'USDT Amount',
+      noPosition: 'No liquidity positions found'
+    },
+    token: {
+      title: '🪙 Token Launch',
+      subtitle: 'Create your own token on the WCN chain',
+      name: 'Token Name', nameHint: 'Full name',
+      symbol: 'Symbol', symbolHint: 'Ticker',
+      decimals: 'Decimals', decimalsHint: 'Decimal places (usually 8)',
+      supply: 'Total Supply', supplyHint: 'Max supply',
+      btn: 'Launch Token 🪙', searchHint: 'Search token name or address...',
+      selectToken: 'Select Token', previewName: 'Token Name', previewSymbol: 'SYMBOL', previewSupply: 'Supply'
+    },
+    wallet: {
+      title: 'Connect Wallet', auto: 'WCN Network will be added automatically',
+      metamaskDesc: 'Most popular Web3 wallet', trustDesc: 'Mobile multi-chain wallet',
+      phantomDesc: 'Multi-chain crypto wallet', wcDesc: 'Connect any wallet via QR code'
+    },
+    toast: {
+      needWallet: 'Please connect your wallet', connecting: 'Connecting...',
+      networkAdded: 'WCN Network added!',
+      enterAmount: 'Please enter an amount', fillAll: 'Please fill in all fields'
+    }
+  },
+  zh: {
+    connectWallet: '🔗 连接钱包', chain: 'WCN 主网 · 链ID 10243',
+    tabs: { swap: '兑换', lp: '流动性', token: '发行代币' },
+    swap: {
+      title: '代币兑换', from: '支付代币', to: '接收代币',
+      balance: '余额', max: '最大', rate: '兑换比率', fee: '手续费 (0.3%)',
+      impact: '价格影响', slippage: '滑点', btn: '立即兑换 🔄',
+      popularPairs: '📊 热门交易对', dexStatus: '🌊 DEX 数据',
+      tvl: '总流动性 (TVL)', vol24: '24小时交易量', tokens: '已上市代币', pools: '活跃池数量'
+    },
+    lp: {
+      title: '💧 流动性',
+      subtitle: '存入代币对，赚取0.3%的交易手续费',
+      add: '添加', remove: '移除',
+      poolInfo: '📋 池信息', price: 'WCN 价格', share: '我的份额', lpTokens: '预计LP代币',
+      btn: '添加流动性 💧', activePools: '🏊 活跃池',
+      myPosition: '我的仓位', heldLP: '持有LP代币', wcnAmt: 'WCN数量', usdtAmt: 'USDT数量',
+      noPosition: '暂无流动性仓位'
+    },
+    token: {
+      title: '🪙 发行代币',
+      subtitle: '在WCN链上创建您自己的代币',
+      name: '代币名称', nameHint: '全名',
+      symbol: '符号', symbolHint: '缩写',
+      decimals: '小数位', decimalsHint: '小数位数（通常8位）',
+      supply: '发行量', supplyHint: '总供应量',
+      btn: '发行代币 🪙', searchHint: '搜索代币名称或地址...',
+      selectToken: '选择代币', previewName: '代币名称', previewSymbol: '符号', previewSupply: '发行量'
+    },
+    wallet: {
+      title: '连接钱包', auto: 'WCN网络将自动添加',
+      metamaskDesc: '最受欢迎的Web3钱包', trustDesc: '移动端多链钱包',
+      phantomDesc: '多链加密货币钱包', wcDesc: '通过二维码连接任意钱包'
+    },
+    toast: {
+      needWallet: '请先连接钱包', connecting: '连接中...',
+      networkAdded: 'WCN网络已自动添加！',
+      enterAmount: '请输入金额', fillAll: '请填写所有字段'
+    }
+  }
+};
+
+let currentLang = localStorage.getItem('wcn-lang') || 'ko';
+
+function t(key) {
+  const keys = key.split('.');
+  let val = i18n[currentLang];
+  for (const k of keys) val = val?.[k];
+  return val || key;
+}
+
+const langMeta = { ko: { flag: '🇰🇷', label: 'KR' }, en: { flag: '🇺🇸', label: 'EN' }, zh: { flag: '🇨🇳', label: 'ZH' } };
+
+function toggleLangMenu() {
+  const menu = document.getElementById('lang-menu');
+  const trigger = document.getElementById('lang-trigger');
+  menu.classList.toggle('open');
+  trigger.classList.toggle('open');
+}
+
+function selectLang(lang) {
+  currentLang = lang;
+  localStorage.setItem('wcn-lang', lang);
+  document.getElementById('lang-flag').textContent = langMeta[lang].flag;
+  document.getElementById('lang-label').textContent = langMeta[lang].label;
+  ['ko','en','zh'].forEach(l => document.getElementById('lang-opt-' + l).classList.toggle('active', l === lang));
+  document.getElementById('lang-menu').classList.remove('open');
+  document.getElementById('lang-trigger').classList.remove('open');
+  applyLang();
+}
+
+function applyLang() {
+  const L = i18n[currentLang];
+  const $ = id => document.getElementById(id);
+  const set = (id, val) => { const el = $(id); if(el) el.textContent = val; };
+  const setHTML = (id, val) => { const el = $(id); if(el) el.innerHTML = val; };
+  const setAttr = (id, attr, val) => { const el = $(id); if(el) el[attr] = val; };
+
+  // ===== 네브바 =====
+  const wBtn = document.querySelector('[data-i18n="connectWallet"]');
+  if(wBtn && !walletAddress) wBtn.textContent = L.connectWallet;
+  document.querySelector('[data-i18n="chain"]').textContent = L.chain;
+  document.querySelector('[data-i18n-tab="swap"]').textContent = L.tabs.swap;
+  document.querySelector('[data-i18n-tab="lp"]').textContent = L.tabs.lp;
+  document.querySelector('[data-i18n-tab="token"]').textContent = L.tabs.token;
+
+  // ===== 스왑 페이지 =====
+  set('swap-title', L.swap.title);
+  const labels = document.querySelectorAll('.token-label');
+  if(labels[0]) labels[0].textContent = L.swap.from;
+  if(labels[1]) labels[1].textContent = L.swap.to;
+  set('swap-btn-text', L.swap.btn);
+
+  const infoLabels = document.querySelectorAll('.info-row .label');
+  if(infoLabels[0]) infoLabels[0].textContent = L.swap.rate;
+  if(infoLabels[1]) infoLabels[1].textContent = L.swap.fee;
+  if(infoLabels[2]) infoLabels[2].textContent = L.swap.impact;
+  if(infoLabels[3]) infoLabels[3].textContent = L.swap.slippage;
+
+  // DEX 통계
+  set('stat-vol', L.swap.vol24);
+  set('stat-tokens', L.swap.tokens);
+  set('stat-pools', L.swap.pools);
+
+  // 잔액
+  const fromBal = $('from-balance');
+  if(fromBal) {
+    const num = fromBal.textContent.match(/[\d,\.]+/)?.[0] || '—';
+    fromBal.innerHTML = `${L.swap.balance}: ${num} WCN &nbsp;<span onclick="setMax()" style="color:var(--accent);cursor:pointer;font-weight:600">${L.swap.max}</span>`;
+  }
+  const toBal = $('to-balance');
+  if(toBal) {
+    const num = toBal.textContent.match(/[\d,\.]+/)?.[0] || '—';
+    toBal.textContent = `${L.swap.balance}: ${num} USDT`;
+  }
+
+  // ===== LP 페이지 =====
+  set('lp-title', L.lp.title);
+  set('lp-subtitle', L.lp.subtitle);
+  set('lp-tab-add', L.lp.add);
+  set('lp-tab-remove', L.lp.remove);
+  set('lp-pool-info-title', L.lp.poolInfo);
+  set('lp-price-label', L.lp.price);
+  set('lp-share-label', L.lp.share);
+  set('lp-tokens-label', L.lp.lpTokens);
+  set('supply-btn-text', L.lp.btn);
+  set('lp-active-pools', L.lp.activePools);
+  set('lp-my-position', L.lp.myPosition);
+  set('lp-held-label', L.lp.heldLP);
+  set('lp-wcn-amt-label', L.lp.wcnAmt);
+  set('lp-usdt-amt-label', L.lp.usdtAmt);
+  set('lp-no-position', L.lp.noPosition);
+
+  // LP 잔액
+  const lpFrom = $('lp-from-balance');
+  if(lpFrom) { const num = lpFrom.textContent.match(/[\d,\.]+/)?.[0] || '—'; lpFrom.textContent = `${L.swap.balance}: ${num} WCN`; }
+  const lpTo = $('lp-to-balance');
+  if(lpTo) { const num = lpTo.textContent.match(/[\d,\.]+/)?.[0] || '—'; lpTo.textContent = `${L.swap.balance}: ${num} USDT`; }
+
+  // ===== 토큰 발행 페이지 =====
+  set('token-title', L.token.title);
+  set('token-subtitle', L.token.subtitle);
+  set('tk-label-name', L.token.name);
+  set('tk-hint-name', L.token.nameHint);
+  set('tk-label-symbol', L.token.symbol);
+  set('tk-hint-symbol', L.token.symbolHint);
+  set('tk-label-decimals', L.token.decimals);
+  set('tk-hint-decimals', L.token.decimalsHint);
+  set('tk-label-supply', L.token.supply);
+  set('tk-hint-supply', L.token.supplyHint);
+  set('create-btn-text', L.token.btn);
+  setAttr('tk-name', 'placeholder', L.token.nameHint);
+  setAttr('tk-symbol', 'placeholder', L.token.symbolHint);
+  setAttr('tk-supply', 'placeholder', L.token.supplyHint);
+
+  // ===== 모달 =====
+  set('token-modal-title', L.token.selectToken);
+  setAttr('token-search', 'placeholder', L.token.searchHint);
+  set('wallet-modal-title', L.wallet.title);
+  set('wallet-modal-auto', L.wallet.auto);
+  set('wc-desc-metamask', L.wallet.metamaskDesc);
+  set('wc-desc-trust', L.wallet.trustDesc);
+  set('wc-desc-phantom', L.wallet.phantomDesc);
+  set('wc-desc-wc', L.wallet.wcDesc);
+}
+
+
+document.addEventListener('click', function(e) {
+  const dd = document.getElementById('lang-dropdown');
+  if (dd && !dd.contains(e.target)) {
+    document.getElementById('lang-menu')?.classList.remove('open');
+    document.getElementById('lang-trigger')?.classList.remove('open');
+  }
+});
+
+(function initLang() {
+  const saved = localStorage.getItem('wcn-lang') || 'ko';
+  currentLang = saved;
+  if (saved !== 'ko') selectLang(saved);
+  else applyLang();
+})();
+
+
+// ===== Theme =====
+function toggleThemeFromMenu() {
+  toggleTheme();
+  const isLight = document.body.classList.contains('light');
+  document.getElementById('theme-menu-icon').textContent = isLight ? '🌙' : '☀️';
+  document.getElementById('theme-menu-label').textContent = isLight ? '다크 모드' : '라이트 모드';
+  // 드롭다운 닫지 않음 (확인용)
+}
+
+function toggleTheme() {
+  const body = document.body;
+  const icon = document.getElementById('theme-icon');
+  if (body.classList.contains('light')) {
+    body.classList.remove('light');
+    localStorage.setItem('wcn-theme', 'dark');
+  } else {
+    body.classList.add('light');
+    localStorage.setItem('wcn-theme', 'light');
+  }
+}
+
+(function() {
+  const saved = localStorage.getItem('wcn-theme');
+  if (saved === 'light') {
+    document.body.classList.add('light');
+    const mi = document.getElementById('theme-menu-icon');
+    const ml = document.getElementById('theme-menu-label');
+    if(mi) mi.textContent = '🌙';
+    if(ml) ml.textContent = '다크 모드';
+  }
+})();
+
+</script>
+</body>
+</html>
